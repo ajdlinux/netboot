@@ -67,7 +67,25 @@ func TestIpxe(t *testing.T) {
 	}
 
 	expected := `#!ipxe
+iseq ${buildarch} i386 && goto detect_64bit || goto set_arch
+:detect_64bit
+cpuid --ext 29 && set arch x86_64 || set arch i386
+goto detect_efi
+:set_arch
+set arch ${buildarch}
+:detect_efi
+iseq ${platform} efi && goto is_efi || goto not_efi
+:is_efi
+iseq ${arch} x86_64 && goto is_efi64 || goto is_efi32
+:is_efi64
 kernel --name kernel http://localhost:1234/_/file?name=k-01%3A02%3A03%3A04%3A05%3A06-0&type=kernel&mac=01%3A02%3A03%3A04%3A05%3A06
+goto common
+:is_efi32
+kernel --name kernel http://localhost:1234/_/file?name=k-01%3A02%3A03%3A04%3A05%3A06-0&type=kernel&mac=01%3A02%3A03%3A04%3A05%3A06
+goto common
+:not_efi
+kernel --name kernel http://localhost:1234/_/file?name=k-01%3A02%3A03%3A04%3A05%3A06-0&type=kernel&mac=01%3A02%3A03%3A04%3A05%3A06
+:common
 initrd --name initrd0 http://localhost:1234/_/file?name=i1-01%3A02%3A03%3A04%3A05%3A06-0&type=initrd&mac=01%3A02%3A03%3A04%3A05%3A06
 initrd --name initrd1 http://localhost:1234/_/file?name=i2-01%3A02%3A03%3A04%3A05%3A06-0&type=initrd&mac=01%3A02%3A03%3A04%3A05%3A06
 imgfetch --name ready http://localhost:1234/_/booting?mac=01%3A02%3A03%3A04%3A05%3A06 ||
@@ -92,7 +110,25 @@ boot kernel initrd=initrd0 initrd=initrd1 thing=http://localhost:1234/_/file?nam
 	}
 
 	expected = `#!ipxe
+iseq ${buildarch} i386 && goto detect_64bit || goto set_arch
+:detect_64bit
+cpuid --ext 29 && set arch x86_64 || set arch i386
+goto detect_efi
+:set_arch
+set arch ${buildarch}
+:detect_efi
+iseq ${platform} efi && goto is_efi || goto not_efi
+:is_efi
+iseq ${arch} x86_64 && goto is_efi64 || goto is_efi32
+:is_efi64
 kernel --name kernel http://localhost:1234/_/file?name=k-fe%3Afe%3Afe%3Afe%3Afe%3Afe-1&type=kernel&mac=fe%3Afe%3Afe%3Afe%3Afe%3Afe
+goto common
+:is_efi32
+kernel --name kernel http://localhost:1234/_/file?name=k-fe%3Afe%3Afe%3Afe%3Afe%3Afe-1&type=kernel&mac=fe%3Afe%3Afe%3Afe%3Afe%3Afe
+goto common
+:not_efi
+kernel --name kernel http://localhost:1234/_/file?name=k-fe%3Afe%3Afe%3Afe%3Afe%3Afe-1&type=kernel&mac=fe%3Afe%3Afe%3Afe%3Afe%3Afe
+:common
 initrd --name initrd0 http://localhost:1234/_/file?name=i1-fe%3Afe%3Afe%3Afe%3Afe%3Afe-1&type=initrd&mac=fe%3Afe%3Afe%3Afe%3Afe%3Afe
 initrd --name initrd1 http://localhost:1234/_/file?name=i2-fe%3Afe%3Afe%3Afe%3Afe%3Afe-1&type=initrd&mac=fe%3Afe%3Afe%3Afe%3Afe%3Afe
 imgfetch --name ready http://localhost:1234/_/booting?mac=fe%3Afe%3Afe%3Afe%3Afe%3Afe ||

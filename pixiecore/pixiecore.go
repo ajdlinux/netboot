@@ -72,8 +72,15 @@ type Machine struct {
 
 // A Spec describes a kernel and associated configuration.
 type Spec struct {
-	// The kernel to boot
+	// Default kernel to boot
 	Kernel ID
+	// Optional firmware-specific kernels to boot, which will override the
+	// default kernel if specified
+	KernelX86PC ID
+	KernelEFI32 ID
+	KernelEFI64 ID
+	KernelEFIBC ID // TODO: rip this out, I don't think it's useful
+
 	// Optional init ramdisks for linux kernels
 	Initrd []ID
 	// Optional kernel commandline. This string is evaluated as a

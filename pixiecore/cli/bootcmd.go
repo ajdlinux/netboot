@@ -38,11 +38,31 @@ var bootCmd = &cobra.Command{
 		if err != nil {
 			fatalf("Error reading flag: %s", err)
 		}
+		kernelX86PC, err := cmd.Flags().GetString("kernel-x86pc")
+		if err != nil {
+			fatalf("Error reading flag: %s", err)
+		}
+		kernelEFI32, err := cmd.Flags().GetString("kernel-efi32")
+		if err != nil {
+			fatalf("Error reading flag: %s", err)
+		}
+		kernelEFI64, err := cmd.Flags().GetString("kernel-efi64")
+		if err != nil {
+			fatalf("Error reading flag: %s", err)
+		}
+		kernelEFIBC, err := cmd.Flags().GetString("kernel-efibc")
+		if err != nil {
+			fatalf("Error reading flag: %s", err)
+		}
 
 		spec := &pixiecore.Spec{
-			Kernel:  pixiecore.ID(kernel),
-			Cmdline: cmdline,
-			Message: bootmsg,
+			Kernel:      pixiecore.ID(kernel),
+			KernelX86PC: pixiecore.ID(kernelX86PC),
+			KernelEFI32: pixiecore.ID(kernelEFI32),
+			KernelEFI64: pixiecore.ID(kernelEFI64),
+			KernelEFIBC: pixiecore.ID(kernelEFIBC),
+			Cmdline:     cmdline,
+			Message:     bootmsg,
 		}
 		for _, initrd := range initrds {
 			spec.Initrd = append(spec.Initrd, pixiecore.ID(initrd))

@@ -67,6 +67,10 @@ func fatalf(msg string, args ...interface{}) {
 func staticConfigFlags(cmd *cobra.Command) {
 	cmd.Flags().String("cmdline", "", "Kernel commandline arguments")
 	cmd.Flags().String("bootmsg", "", "Message to print on machines before booting")
+	cmd.Flags().String("kernel-x86pc", "", "Kernel to be used instead of main kernel for X86PC")
+	cmd.Flags().String("kernel-efi32", "", "Kernel to be used instead of main kernel for EFI32")
+	cmd.Flags().String("kernel-efi64", "", "Kernel to be used instead of main kernel for EFI64")
+	cmd.Flags().String("kernel-efibc", "", "Kernel to be used instead of main kernel for EFIBC")
 }
 
 func serverConfigFlags(cmd *cobra.Command) {
@@ -95,7 +99,7 @@ func mustFile(path string) []byte {
 	return bs
 }
 
-func staticFromFlags(cmd *cobra.Command, kernel string, initrds []string, extraCmdline string) *pixiecore.Server {
+func staticFromFlags(cmd *cobra.Command, kernel string, kernelX86PC string, kernelEFI32 string, kernelEFI64 string, kernelEFIBC string, initrds []string, extraCmdline string) *pixiecore.Server {
 	cmdline, err := cmd.Flags().GetString("cmdline")
 	if err != nil {
 		fatalf("Error reading flag: %s", err)
@@ -110,9 +114,13 @@ func staticFromFlags(cmd *cobra.Command, kernel string, initrds []string, extraC
 	}
 
 	spec := &pixiecore.Spec{
-		Kernel:  pixiecore.ID(kernel),
-		Cmdline: cmdline,
-		Message: bootmsg,
+		Kernel:      pixiecore.ID(kernel),
+		KernelX86PC: pixiecore.ID(kernelX86PC),
+		KernelEFI32: pixiecore.ID(kernelEFI32),
+		KernelEFI64: pixiecore.ID(kernelEFI64),
+		KernelEFIBC: pixiecore.ID(kernelEFIBC),
+		Cmdline:     cmdline,
+		Message:     bootmsg,
 	}
 	for _, initrd := range initrds {
 		spec.Initrd = append(spec.Initrd, pixiecore.ID(initrd))

@@ -35,12 +35,33 @@ import (
 // IDs in spec should be either local file paths, or HTTP/HTTPS URLs.
 func StaticBooter(spec *Spec) (Booter, error) {
 	ret := &staticBooter{
-		kernel: string(spec.Kernel),
+		kernel:      string(spec.Kernel),
+		kernelX86PC: string(spec.KernelX86PC),
+		kernelEFI32: string(spec.KernelEFI32),
+		kernelEFI64: string(spec.KernelEFI64),
+		kernelEFIBC: string(spec.KernelEFIBC),
 		spec: &Spec{
 			Kernel:  "kernel",
 			Message: spec.Message,
 		},
 	}
+
+	if ret.kernelX86PC != "" {
+		ret.spec.KernelX86PC = "kernel-x86pc"
+	}
+
+	if ret.kernelEFI32 != "" {
+		ret.spec.KernelEFI32 = "kernel-efi32"
+	}
+
+	if ret.kernelEFI64 != "" {
+		ret.spec.KernelEFI64 = "kernel-efi64"
+	}
+
+	if ret.kernelEFIBC != "" {
+		ret.spec.KernelEFIBC = "kernel-efibc"
+	}
+
 	for i, initrd := range spec.Initrd {
 		ret.initrd = append(ret.initrd, string(initrd))
 		ret.spec.Initrd = append(ret.spec.Initrd, ID(fmt.Sprintf("initrd-%d", i)))
@@ -60,9 +81,13 @@ func StaticBooter(spec *Spec) (Booter, error) {
 }
 
 type staticBooter struct {
-	kernel   string
-	initrd   []string
-	otherIDs []string
+	kernel      string
+	kernelX86PC string
+	kernelEFI32 string
+	kernelEFI64 string
+	kernelEFIBC string
+	initrd      []string
+	otherIDs    []string
 
 	spec *Spec
 }
@@ -100,6 +125,18 @@ func (s *staticBooter) ReadBootFile(id ID) (io.ReadCloser, int64, error) {
 	switch {
 	case path == "kernel":
 		return s.serveFile(s.kernel)
+
+	case path == "kernel-x86pc" && s.kernelX86PC != "":
+		return s.serveFile(s.kernelX86PC)
+
+	case path == "kernel-efi32" && s.kernelEFI32 != "":
+		return s.serveFile(s.kernelEFI32)
+
+	case path == "kernel-efi64" && s.kernelEFI64 != "":
+		return s.serveFile(s.kernelEFI64)
+
+	case path == "kernel-efibc" && s.kernelEFIBC != "":
+		return s.serveFile(s.kernelEFIBC)
 
 	case strings.HasPrefix(path, "initrd-"):
 		i, err := strconv.Atoi(path[7:])

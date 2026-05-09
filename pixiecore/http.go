@@ -192,11 +192,44 @@ func ipxeScript(mach Machine, spec *Spec, serverHost string) ([]byte, error) {
 	urlTemplate := fmt.Sprintf("http://%s/_/file?name=%%s&type=%%s&mac=%%s", serverHost)
 	var b bytes.Buffer
 	b.WriteString("#!ipxe\n")
-	u := fmt.Sprintf(urlTemplate, url.QueryEscape(string(spec.Kernel)), "kernel", url.QueryEscape(mach.MAC.String()))
-	fmt.Fprintf(&b, "kernel --name kernel %s\n", u)
+	fmt.Fprintf(&b, "iseq ${buildarch} i386 && goto detect_64bit || goto set_arch\n")
+	fmt.Fprintf(&b, ":detect_64bit\n")
+	fmt.Fprintf(&b, "cpuid --ext 29 && set arch x86_64 || set arch i386\n")
+	fmt.Fprintf(&b, "goto detect_efi\n")
+	fmt.Fprintf(&b, ":set_arch\n")
+	fmt.Fprintf(&b, "set arch ${buildarch}\n")
+	fmt.Fprintf(&b, ":detect_efi\n")
+
+	kernelURL := fmt.Sprintf(urlTemplate, url.QueryEscape(string(spec.Kernel)), "kernel", url.QueryEscape(mach.MAC.String()))
+
+	fmt.Fprintf(&b, "iseq ${platform} efi && goto is_efi || goto not_efi\n")
+	fmt.Fprintf(&b, ":is_efi\n")
+	fmt.Fprintf(&b, "iseq ${arch} x86_64 && goto is_efi64 || goto is_efi32\n")
+	fmt.Fprintf(&b, ":is_efi64\n")
+	kernelEFI64URL := kernelURL
+	if spec.KernelEFI64 != "" {
+		kernelEFI64URL = fmt.Sprintf(urlTemplate, url.QueryEscape(string(spec.KernelEFI64)), "kernel", url.QueryEscape(mach.MAC.String()))
+	}
+	fmt.Fprintf(&b, "kernel --name kernel %s\n", kernelEFI64URL)
+	fmt.Fprintf(&b, "goto common\n")
+	fmt.Fprintf(&b, ":is_efi32\n")
+	kernelEFI32URL := kernelURL
+	if spec.KernelEFI32 != "" {
+		kernelEFI32URL = fmt.Sprintf(urlTemplate, url.QueryEscape(string(spec.KernelEFI32)), "kernel", url.QueryEscape(mach.MAC.String()))
+	}
+	fmt.Fprintf(&b, "kernel --name kernel %s\n", kernelEFI32URL)
+	fmt.Fprintf(&b, "goto common\n")
+	fmt.Fprintf(&b, ":not_efi\n")
+	kernelX86PCURL := kernelURL
+	if spec.KernelX86PC != "" {
+		kernelX86PCURL = fmt.Sprintf(urlTemplate, url.QueryEscape(string(spec.KernelX86PC)), "kernel", url.QueryEscape(mach.MAC.String()))
+	}
+	fmt.Fprintf(&b, "kernel --name kernel %s\n", kernelX86PCURL) // TODO: non-x86 probs shouldn't use something called kernelX86PC
+
+	fmt.Fprintf(&b, ":common\n")
 	for i, initrd := range spec.Initrd {
-		u = fmt.Sprintf(urlTemplate, url.QueryEscape(string(initrd)), "initrd", url.QueryEscape(mach.MAC.String()))
-		fmt.Fprintf(&b, "initrd --name initrd%d %s\n", i, u)
+		initrdURL := fmt.Sprintf(urlTemplate, url.QueryEscape(string(initrd)), "initrd", url.QueryEscape(mach.MAC.String()))
+		fmt.Fprintf(&b, "initrd --name initrd%d %s\n", i, initrdURL)
 	}
 
 	fmt.Fprintf(&b, "imgfetch --name ready http://%s/_/booting?mac=%s ||\n", serverHost, url.QueryEscape(mach.MAC.String()))
