@@ -303,7 +303,8 @@ func netbootRecipe(parent *cobra.Command) {
 	systems and useful system utilities.`,
 		Run: func(cmd *cobra.Command, args []string) {
 			kernel := "https://boot.netboot.xyz/ipxe/netboot.xyz.lkrn"
-			fmt.Println(staticFromFlags(cmd, kernel, "", "", "", "", []string{}, "").Serve())
+			kernelEFI := "https://boot.netboot.xyz/ipxe/netboot.xyz.efi"
+			fmt.Println(staticFromFlags(cmd, kernel, "", kernelEFI, kernelEFI, "", []string{}, "").Serve())
 		},
 	}
 	serverConfigFlags(netbootCmd)
